@@ -1,0 +1,23 @@
+{
+  "name": "sql-db-migrate",
+  "version": "1.0.0",
+  "description": "SQL Server database migrations using db-migrate",
+  "main": "index.js",
+  "scripts": {
+    "migrate": "db-migrate up",
+    "migrate:down": "db-migrate down",
+    "migrate:reset": "db-migrate reset",
+    "migrate:create": "db-migrate create"
+  },
+  "keywords": [
+    "sql-server",
+    "migration",
+    "db-migrate"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "db-migrate": "^0.11.14",
+    "db-migrate-mssql": "^2.1.0"
+  }
+}

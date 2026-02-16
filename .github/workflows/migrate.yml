@@ -1,0 +1,101 @@
+name: Database Migration
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          SA_PASSWORD: YourStrong@Passw0rd
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd' -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Create test database
+        run: |
+          /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd' -C \
+            -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = 'TestDB') CREATE DATABASE TestDB"
+      
+      - name: Run test migrations
+        run: npx db-migrate up -e sql-server
+        env:
+          NODE_ENV: test
+      
+      - name: Verify migrations
+        run: |
+          echo "Checking Users table..."
+          /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd' -C -d TestDB \
+            -Q "SELECT COUNT(*) as UserCount FROM Users"
+          
+          echo "Checking Posts table..."
+          /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd' -C -d TestDB \
+            -Q "SELECT COUNT(*) as PostCount FROM Posts"
+      
+      - name: Test rollback
+        run: |
+          npx db-migrate down -e sql-server
+          npx db-migrate up -e sql-server
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run production migrations
+        run: npx db-migrate up -e production
+        env:
+          DB_USER: ${{ secrets.PROD_DB_USER }}
+          DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          DB_HOST: ${{ secrets.PROD_DB_HOST }}
+          DB_NAME: ${{ secrets.PROD_DB_NAME }}
+          DB_PORT: ${{ secrets.PROD_DB_PORT }}
+      
+      - name: Notify deployment success
+        if: success()
+        run: echo "✓ Production migrations completed successfully!"
+      
+      - name: Notify deployment failure
+        if: failure()
+        run: |
+          echo "✗ Production migrations failed!"
+          exit 1

@@ -1,0 +1,61 @@
+{
+  "dev": {
+    "driver": "mssql",
+    "user": {
+      "ENV": "DB_USER"
+    },
+    "password": {
+      "ENV": "DB_PASSWORD"
+    },
+    "server": {
+      "ENV": "DB_HOST"
+    },
+    "database": {
+      "ENV": "DB_NAME"
+    },
+    "port": {
+      "ENV": "DB_PORT"
+    },
+    "options": {
+      "encrypt": true,
+      "enableArithAbort": true,
+      "trustServerCertificate": false
+    }
+  },
+  "production": {
+    "driver": "mssql",
+    "user": {
+      "ENV": "DB_USER"
+    },
+    "password": {
+      "ENV": "DB_PASSWORD"
+    },
+    "server": {
+      "ENV": "DB_HOST"
+    },
+    "database": {
+      "ENV": "DB_NAME"
+    },
+    "port": {
+      "ENV": "DB_PORT"
+    },
+    "options": {
+      "encrypt": true,
+      "enableArithAbort": true,
+      "trustServerCertificate": false
+    }
+  },
+  "sql-server": {
+    "driver": "mssql",
+    "user": "sa",
+    "password": "YourStrong@Passw0rd",
+    "server": "localhost",
+    "database": "TestDB",
+    "port": 1433,
+    "options": {
+      "encrypt": false,
+      "enableArithAbort": true,
+      "trustServerCertificate": true
+    }
+  }
+}
